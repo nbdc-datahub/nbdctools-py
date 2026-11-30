@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.0.6
+
+- Fixed `nbdctools` not working on a computer without R. `import nbdctools`
+  failed with `ValueError: r_home is None`, and on Linux
+  `pip install nbdctools` failed while building `rpy2-rinterface`. The cause
+  was `rpy2`, which only `create_dataset` used and which needs R to install
+  and to import. `rpy2` is no longer a dependency. `pip install nbdctools` is
+  the install command for everyone, and `download_metadata`, `load_metadata`
+  and `create_dataset_py` run without R.
+- `create_dataset` now starts R itself for every call, runs
+  `NBDCtools::create_dataset` there and reads the result from a temporary
+  Arrow file. R must be installed with `Rscript` on `PATH`; the R packages
+  needed are the same as before. With the default `return_mode` the result is
+  the same as before, value for value. What changes:
+    - `return_mode="polars"` now returns what `"polars_sink"` returns, and
+      `"pd"` what `"pd_sink"` returns. The two were separate, slower
+      conversions that returned other types: `"polars"` gave categorical
+      variables and timestamps as text, dates as numbers and missing decimal
+      numbers as `NaN`; `"pd"` gave dates as numbers. See
+      [the table](guide/r_wrapper.md#changes-in-106). `"pd"` now needs
+      `pyarrow`, as `"pd_sink"` does.
+    - R starts fresh for every call. A first call takes as long as before; a
+      further call in the same Python session no longer gets faster.
+    - Arguments are passed to R as plain values: text, numbers, booleans,
+      `None`, lists and dicts. `dir_data` may be a `pathlib.Path`. An R object
+      made with `rpy2` can no longer be passed.
+    - What R prints is passed on through Python's standard output, so it
+      also shows in a notebook.
+    - `import nbdctools` no longer starts R.
+- Fixed wrong values from `create_dataset` with `return_mode="pd"`: where an
+  integer variable had no value, the result held `-2147483648`. In the
+  benchmark dataset this concerned all 100 integer variables. Missing text
+  was an `NA_character_` object, which, for example, could not be written to a
+  parquet file. Both are missing values now. If you built datasets with
+  `return_mode="pd"`, please rebuild them. The other return modes were not
+  affected.
+- Fixed `create_dataset` failing in its default `return_mode="polars_sink"`
+  with Polars 2 (`read_ipc() got an unexpected keyword argument
+  'memory_map'`).
+- When the R call fails, the error now shows the message R gave. Before, an
+  error raised by `NBDCtools` could come through with an empty message, in
+  the error and in `r_message`.
+- `create_dataset` raises `NBDCtoolsRError` when R is not installed, and
+  `RuntimeError` for a missing `pandas` or `pyarrow` before R starts instead
+  of after the dataset was built.
+
 ## 1.0.5
 
 - Fixed wrong categories from `create_dataset_py` when a nominal or ordinal

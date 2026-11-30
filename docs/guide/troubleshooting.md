@@ -2,8 +2,20 @@
 
 ## `NBDCtoolsRError`
 
-When calling `create_dataset`, R-side failures are wrapped as `NBDCtoolsRError`.
-Inspect `exc.r_message` to see the original R error.
+When calling `create_dataset`, R-side failures are raised as `NBDCtoolsRError`. The error
+shows the message R gave, and `exc.r_message` holds that message on its own.
+
+If R stopped without giving a message, for example because the system ended it for using
+too much memory, the error shows the exit status and the last lines R printed.
+
+## "no Rscript was found on PATH"
+
+`create_dataset` starts R to do its work, and R was not found. Install R and check that
+`Rscript --version` runs in the terminal you start Python from. See the
+[installation guide](../installation.md#r-backed-wrapper).
+
+If you do not need R, use `create_dataset_py`. It works without R, as do
+`download_metadata` and `load_metadata`.
 
 ## Missing R packages
 
@@ -11,12 +23,12 @@ If `create_dataset` fails to find R packages, verify these are installed in your
 
 - `NBDCtools`
 - `NBDCtoolsData`
-- `arrow` (required for sink modes)
+- `arrow` (installed together with `NBDCtools`)
 
 ## R library path issues
 
-If R packages are not found via `rpy2`, export `R_LIBS_USER` before starting Python. See
-[R library discovery](../installation.md#r-library-discovery-r_libs_user).
+If R does not find its packages when `create_dataset` starts it, export `R_LIBS_USER` before
+starting Python. See [R library discovery](../installation.md#r-library-discovery-r_libs_user).
 
 ## "Failed to download metadata"
 

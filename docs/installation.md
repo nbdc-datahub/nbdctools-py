@@ -13,6 +13,9 @@
 pip install nbdctools
 ```
 
+R does not have to be installed for this, and the pure-Python functions
+(`download_metadata`, `load_metadata` and `create_dataset_py`) never need it.
+
 ## Install from GitHub
 
 ```bash
@@ -26,13 +29,17 @@ pip install "git+https://github.com/nbdc-datahub/nbdctools-py.git"
 If you want to use the R-backed `create_dataset` wrapper, which has
 full parity with the R `create_dataset` behavior, you need:
 
-- System R available on `PATH`
-- R packages: `NBDCtools`, `NBDCtoolsData`, and `arrow` (for the default `polars_sink` return mode)
+- System R, with `Rscript` available on `PATH`
+- R packages: `NBDCtools` and `NBDCtoolsData`. `NBDCtools` installs `arrow` with it, which
+  passes the dataset from R to Python.
+
+No further Python package is needed. To get a pandas DataFrame back, install `pandas` and
+`pyarrow`.
 
 
 ### R Library Discovery (`R_LIBS_USER`)
 
-If R packages were installed with `renv` and are not discovered by `rpy2`, export `R_LIBS_USER`:
+If R packages were installed with `renv` and R does not find them when `create_dataset` starts it, export `R_LIBS_USER`:
 
 ```bash
 export R_LIBS_USER=/path/to/your/renv/library
